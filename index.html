@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f4ee">
+  <meta name="description" content="ThyroidCare — 甲状腺术后私人护航看板：每日服药打卡、甲功趋势、复诊速览。">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="ThyroidCare">
+  <title>ThyroidCare · 甲状腺术后护航</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app" class="app">
+  <header class="topbar">
+    <div class="brand">
+      <img src="icon.svg" alt="" class="brand-icon" width="34" height="34">
+      <div class="brand-text">
+        <h1>ThyroidCare</h1>
+        <p id="brand-subtitle">甲状腺术后护航</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <span id="mode-badge" class="mode-badge" title="当前存储模式">本地</span>
+      <button id="theme-toggle" class="icon-btn" type="button" aria-label="切换深浅主题">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- ===================== 今日打卡 ===================== -->
+    <section id="view-today" class="view active" aria-label="今日打卡">
+      <div class="card hero-card">
+        <div class="hero-top">
+          <div>
+            <p class="eyebrow" id="today-date-label">今天</p>
+            <h2 id="today-greeting">你好</h2>
+          </div>
+          <div class="streak-pill" id="streak-pill" title="连续服药天数">连续 0 天</div>
+        </div>
+
+        <div class="med-panel">
+          <div class="med-info">
+            <span class="med-label">优甲乐 · 左甲状腺素钠</span>
+            <span class="med-status" id="med-status-text">今日尚未打卡</span>
+          </div>
+          <button type="button" class="btn btn-primary btn-med" id="btn-med-take">一键打卡</button>
+          <button type="button" class="link-btn hidden" id="btn-med-undo">撤销今日打卡</button>
+        </div>
+
+        <div class="dose-row">
+          <span class="field-label">常用剂量（μg）</span>
+          <div class="chips" id="dose-chips"></div>
+        </div>
+
+        <div id="timers" class="timers"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3>近 14 天服药打卡</h3>
+          <span class="hint">点击任意一天补卡 / 查看</span>
+        </div>
+        <div class="dot-grid" id="dot-grid"></div>
+        <div class="legend">
+          <span><i class="legend-dot legend-taken"></i>已服用</span>
+          <span><i class="legend-dot legend-missed"></i>未打卡</span>
+          <span><i class="legend-dot legend-today"></i>今天</span>
+        </div>
+      </div>
+
+      <div class="card checkup-card" id="checkup-card"></div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3>今日状态 · 10 秒记录</h3>
+          <span class="hint" id="today-record-hint"></span>
+        </div>
+        <div class="form-grid">
+          <label class="field">
+            <span class="field-label">睡眠时长（小时）</span>
+            <div class="stepper">
+              <button type="button" class="step-btn" data-step-target="today-sleep" data-step="-0.5" aria-label="减少 0.5 小时">−</button>
+              <input id="today-sleep" type="number" inputmode="decimal" min="0" max="24" step="0.5" placeholder="如 7.5">
+              <button type="button" class="step-btn" data-step-target="today-sleep" data-step="0.5" aria-label="增加 0.5 小时">+</button>
+            </div>
+          </label>
+          <div class="field">
+            <span class="field-label">是否熬夜（0 点后入睡）</span>
+            <button type="button" class="switch" id="today-late" role="switch" aria-checked="false" aria-label="是否熬夜"><span class="switch-knob"></span></button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="field-label">今日精力</span>
+          <div class="energy-row" id="today-energy"></div>
+        </div>
+        <div class="field">
+          <span class="field-label">今日情绪</span>
+          <div class="chips" id="today-mood"></div>
+        </div>
+        <label class="field">
+          <span class="field-label">备注</span>
+          <input id="today-note" type="text" maxlength="1000" placeholder="例如：睡眠不错，颈部无不适">
+        </label>
+        <button type="button" class="btn btn-primary btn-block" id="btn-save-today">保存今日状态</button>
+      </div>
+    </section>
+
+    <!-- ===================== 甲功趋势 ===================== -->
+    <section id="view-labs" class="view" aria-label="甲功趋势">
+      <div class="section-head">
+        <div>
+          <h2>甲功趋势</h2>
+          <p class="sub" id="chart-sub">TSH 目标区间</p>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" id="btn-add-lab">+ 新增化验单</button>
+      </div>
+      <div class="metric-tabs" id="metric-tabs" role="tablist" aria-label="指标切换"></div>
+      <div class="card chart-card">
+        <div class="chart-wrap" id="chart-wrap">
+          <svg id="chart-svg" viewBox="0 0 340 230" role="img" aria-label="甲功指标趋势图"></svg>
+          <div id="chart-popover" class="chart-popover hidden" role="dialog" aria-label="化验详情"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <h3>化验记录</h3>
+          <span class="hint" id="labs-count"></span>
+        </div>
+        <div id="labs-list" class="labs-list"></div>
+      </div>
+    </section>
+
+    <!-- ===================== 复诊速览 ===================== -->
+    <section id="view-summary" class="view" aria-label="复诊速览">
+      <div class="section-head no-print">
+        <div>
+          <h2>复诊速览</h2>
+          <p class="sub">给医生看的一页摘要</p>
+        </div>
+        <button type="button" class="btn btn-soft btn-sm" id="btn-print">打印 / 存为 PDF</button>
+      </div>
+      <div id="summary-content" class="summary-content"></div>
+    </section>
+
+    <!-- ===================== 设置 ===================== -->
+    <section id="view-settings" class="view" aria-label="设置">
+      <div class="section-head">
+        <div>
+          <h2>设置</h2>
+          <p class="sub">个人档案 · 访问锁 · 数据管理</p>
+        </div>
+      </div>
+
+      <form class="card" id="settings-form" novalidate>
+        <div class="card-head">
+          <h3>个人档案与 TSH 目标</h3>
+        </div>
+        <label class="field">
+          <span class="field-label">称呼（可选）</span>
+          <input id="set-patient-name" type="text" maxlength="100" placeholder="如：小甲">
+        </label>
+        <div class="form-grid">
+          <label class="field">
+            <span class="field-label">手术日期</span>
+            <input id="set-surgery-date" type="date">
+          </label>
+          <label class="field">
+            <span class="field-label">默认药量（μg）</span>
+            <input id="set-default-dose" type="number" inputmode="decimal" min="0" max="2000" step="0.5">
+          </label>
+        </div>
+        <label class="field">
+          <span class="field-label">手术备注</span>
+          <input id="set-surgery-note" type="text" maxlength="500" placeholder="如：左甲 PTC 部分切除术后">
+        </label>
+        <div class="form-grid">
+          <label class="field">
+            <span class="field-label">TSH 目标下限（mIU/L）</span>
+            <input id="set-tsh-min" type="number" inputmode="decimal" min="0" max="100" step="0.01">
+          </label>
+          <label class="field">
+            <span class="field-label">TSH 目标上限（mIU/L）</span>
+            <input id="set-tsh-max" type="number" inputmode="decimal" min="0" max="100" step="0.01">
+          </label>
+        </div>
+        <label class="field">
+          <span class="field-label">下次复查日期</span>
+          <input id="set-next-checkup" type="date">
+        </label>
+        <label class="field">
+          <span class="field-label">复查项目备注</span>
+          <input id="set-next-checkup-note" type="text" maxlength="500" placeholder="如：三甲医院甲功五项 + 颈部超声">
+        </label>
+        <button type="submit" class="btn btn-primary btn-block" id="btn-save-settings">保存设置</button>
+      </form>
+
+      <div class="card" id="pin-section">
+        <div class="card-head">
+          <h3>PIN 访问锁</h3>
+          <span class="badge" id="pin-status">未启用</span>
+        </div>
+        <p class="sub small" id="pin-desc">启用后，访问看板需要输入 PIN。适用于局域网或私域网址访问。</p>
+        <div class="btn-row">
+          <button type="button" class="btn btn-soft btn-sm" id="btn-pin-edit">设置 PIN</button>
+          <button type="button" class="btn btn-soft btn-sm" id="btn-pin-disable">关闭 PIN</button>
+          <button type="button" class="btn btn-soft btn-sm" id="btn-lock-now">立即锁定</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3>数据备份与恢复</h3>
+          <span class="badge" id="settings-mode-info">本地模式</span>
+        </div>
+        <div class="btn-grid">
+          <button type="button" class="btn btn-soft btn-sm" id="btn-export-json">导出 JSON 备份</button>
+          <button type="button" class="btn btn-soft btn-sm" id="btn-import-json">导入 JSON 备份</button>
+          <button type="button" class="btn btn-soft btn-sm" id="btn-export-csv-labs">导出化验 CSV</button>
+          <button type="button" class="btn btn-soft btn-sm" id="btn-import-csv-labs">导入化验 CSV</button>
+          <button type="button" class="btn btn-soft btn-sm" id="btn-export-csv-checkins">导出打卡 CSV</button>
+          <button type="button" class="btn btn-soft btn-sm" id="btn-import-csv-checkins">导入打卡 CSV</button>
+        </div>
+        <p class="sub small">JSON 用于完整备份与恢复；CSV 带 UTF-8 BOM，可直接用 Excel 打开。导入时打卡按日期合并，化验单自动去重。</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3>示例与清理</h3>
+        </div>
+        <div class="btn-grid">
+          <button type="button" class="btn btn-soft btn-sm" id="btn-load-sample">载入示例数据</button>
+          <button type="button" class="btn btn-danger-soft btn-sm" id="btn-clear-data">清空全部数据</button>
+        </div>
+        <p class="sub small">示例数据仅用于体验图表与复诊速览；清空操作会删除全部打卡与化验记录（保留设置）。</p>
+      </div>
+
+      <p class="foot-note">ThyroidCare v1.0 · 数据仅存储在你自己的设备或本机服务中，不上传任何云端。</p>
+    </section>
+  </main>
+
+  <nav class="tabbar" aria-label="主导航">
+    <button type="button" class="tab-btn active" data-tab="today" aria-label="今日打卡">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="4" y="4" width="16" height="16" rx="4"></rect>
+        <path d="M8.5 12.2l2.4 2.4 4.6-5"></path>
+      </svg>
+      <span>今日打卡</span>
+    </button>
+    <button type="button" class="tab-btn" data-tab="labs" aria-label="甲功趋势">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 19h16"></path>
+        <path d="M5 15l4.5-5 3.5 3 5.5-6"></path>
+        <circle cx="9.5" cy="10" r="1.4" fill="currentColor" stroke="none"></circle>
+        <circle cx="13" cy="13" r="1.4" fill="currentColor" stroke="none"></circle>
+      </svg>
+      <span>甲功趋势</span>
+    </button>
+    <button type="button" class="tab-btn" data-tab="summary" aria-label="复诊速览">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M7 3.5h7l4 4V20a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1z"></path>
+        <path d="M14 3.5V8h4"></path>
+        <path d="M9 12h6M9 15.5h6M9 19h3.5"></path>
+      </svg>
+      <span>复诊速览</span>
+    </button>
+    <button type="button" class="tab-btn" data-tab="settings" aria-label="设置">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 7h10M18 7h2M4 17h2M10 17h10"></path>
+        <circle cx="16" cy="7" r="2.2"></circle>
+        <circle cx="8" cy="17" r="2.2"></circle>
+      </svg>
+      <span>设置</span>
+    </button>
+  </nav>
+</div>
+
+<!-- ===================== PIN 解锁遮罩 ===================== -->
+<div id="lock-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-label="PIN 解锁">
+  <div class="lock-box card">
+    <img src="icon.svg" class="lock-icon" alt="" width="56" height="56">
+    <h2>输入 PIN 解锁</h2>
+    <p class="sub">ThyroidCare 已启用 PIN 访问锁</p>
+    <input id="lock-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="64" placeholder="请输入 PIN">
+    <p id="lock-error" class="form-error hidden"></p>
+    <button id="lock-submit" type="button" class="btn btn-primary btn-block">解锁</button>
+  </div>
+</div>
+
+<!-- ===================== 某日打卡弹窗 ===================== -->
+<div id="day-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="day-modal-title">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <h3 id="day-modal-title">补卡</h3>
+      <button type="button" class="icon-btn" data-close="day-modal" aria-label="关闭">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="day-modal-row">
+        <div class="field">
+          <span class="field-label">是否服用优甲乐</span>
+          <button type="button" class="switch" id="dm-med-taken" role="switch" aria-checked="false" aria-label="是否服用优甲乐"><span class="switch-knob"></span></button>
+        </div>
+        <label class="field">
+          <span class="field-label">服药时间</span>
+          <input id="dm-med-time" type="time">
+        </label>
+      </div>
+      <div class="form-grid">
+        <label class="field">
+          <span class="field-label">服药剂量（μg）</span>
+          <input id="dm-med-dose" type="number" inputmode="decimal" min="0" max="2000" step="0.5" placeholder="如 50">
+        </label>
+        <label class="field">
+          <span class="field-label">睡眠时长（小时）</span>
+          <input id="dm-sleep" type="number" inputmode="decimal" min="0" max="24" step="0.5" placeholder="如 7.5">
+        </label>
+      </div>
+      <div class="field">
+        <span class="field-label">是否熬夜（0 点后入睡）</span>
+        <button type="button" class="switch" id="dm-late" role="switch" aria-checked="false" aria-label="是否熬夜"><span class="switch-knob"></span></button>
+      </div>
+      <div class="field">
+        <span class="field-label">当日精力</span>
+        <div class="energy-row" id="dm-energy"></div>
+      </div>
+      <div class="field">
+        <span class="field-label">当日情绪</span>
+        <div class="chips" id="dm-mood"></div>
+      </div>
+      <label class="field">
+        <span class="field-label">备注</span>
+        <input id="dm-note" type="text" maxlength="1000" placeholder="当日身体感受或备注">
+      </label>
+      <p id="dm-error" class="form-error hidden"></p>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-danger-soft btn-sm hidden" id="dm-delete">删除记录</button>
+      <span class="flex-spacer"></span>
+      <button type="button" class="btn btn-ghost" data-close="day-modal">取消</button>
+      <button type="button" class="btn btn-primary" id="dm-save">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== 化验单弹窗 ===================== -->
+<div id="lab-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="lab-modal-title">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <h3 id="lab-modal-title">新增化验单</h3>
+      <button type="button" class="icon-btn" data-close="lab-modal" aria-label="关闭">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="lab-id">
+      <div class="form-grid">
+        <label class="field">
+          <span class="field-label">化验日期 *</span>
+          <input id="lab-date" type="date">
+        </label>
+        <label class="field">
+          <span class="field-label">医院（可选）</span>
+          <input id="lab-hospital" type="text" maxlength="200" placeholder="如：上海某三甲医院">
+        </label>
+      </div>
+      <div class="form-grid three">
+        <label class="field">
+          <span class="field-label">TSH (mIU/L)</span>
+          <input id="lab-tsh" type="number" inputmode="decimal" step="any" min="0" placeholder="如 0.32">
+        </label>
+        <label class="field">
+          <span class="field-label">FT4 (pmol/L)</span>
+          <input id="lab-ft4" type="number" inputmode="decimal" step="any" min="0" placeholder="如 17.5">
+        </label>
+        <label class="field">
+          <span class="field-label">FT3 (pmol/L)</span>
+          <input id="lab-ft3" type="number" inputmode="decimal" step="any" min="0" placeholder="如 4.8">
+        </label>
+      </div>
+      <div class="form-grid three">
+        <label class="field">
+          <span class="field-label">Tg (ng/mL)</span>
+          <input id="lab-tg" type="number" inputmode="decimal" step="any" min="0" placeholder="如 0.85">
+        </label>
+        <label class="field">
+          <span class="field-label">TgAb (IU/mL)</span>
+          <input id="lab-tgab" type="number" inputmode="decimal" step="any" min="0" placeholder="如 12.4">
+        </label>
+        <label class="field">
+          <span class="field-label">当日剂量 (μg)</span>
+          <input id="lab-dose" type="number" inputmode="decimal" step="0.5" min="0" placeholder="如 50">
+        </label>
+      </div>
+      <div class="field">
+        <span class="field-label">是否调药</span>
+        <button type="button" class="switch" id="lab-dose-changed" role="switch" aria-checked="false" aria-label="本次复查是否调药"><span class="switch-knob"></span></button>
+      </div>
+      <label class="field">
+        <span class="field-label">超声备注（可选）</span>
+        <input id="lab-ultrasound" type="text" maxlength="2000" placeholder="如：残余腺体未见明显异常回声">
+      </label>
+      <label class="field">
+        <span class="field-label">医嘱 / 备注（可选）</span>
+        <input id="lab-note" type="text" maxlength="2000" placeholder="如：继续原剂量，3 个月后复查">
+      </label>
+      <p id="lab-error" class="form-error hidden"></p>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-danger-soft btn-sm hidden" id="lab-delete">删除</button>
+      <span class="flex-spacer"></span>
+      <button type="button" class="btn btn-ghost" data-close="lab-modal">取消</button>
+      <button type="button" class="btn btn-primary" id="lab-save">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== PIN 设置弹窗 ===================== -->
+<div id="pin-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="pin-modal-title">
+  <div class="modal-sheet modal-sheet-sm">
+    <div class="modal-head">
+      <h3 id="pin-modal-title">设置 PIN</h3>
+      <button type="button" class="icon-btn" data-close="pin-modal" aria-label="关闭">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <label class="field hidden" id="pin-current-field">
+        <span class="field-label">当前 PIN</span>
+        <input id="pin-current" type="password" inputmode="numeric" autocomplete="off" maxlength="64">
+      </label>
+      <label class="field" id="pin-new-field">
+        <span class="field-label">新 PIN</span>
+        <input id="pin-new" type="password" inputmode="numeric" autocomplete="off" maxlength="64" placeholder="建议 4-12 位数字">
+      </label>
+      <label class="field" id="pin-confirm-field">
+        <span class="field-label">确认新 PIN</span>
+        <input id="pin-confirm" type="password" inputmode="numeric" autocomplete="off" maxlength="64">
+      </label>
+      <p id="pin-error" class="form-error hidden"></p>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-ghost" data-close="pin-modal">取消</button>
+      <button type="button" class="btn btn-primary" id="pin-save">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== 确认弹窗 ===================== -->
+<div id="confirm-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+  <div class="modal-sheet modal-sheet-sm">
+    <div class="modal-head">
+      <h3 id="confirm-title">确认操作</h3>
+    </div>
+    <div class="modal-body">
+      <p id="confirm-message" class="confirm-message"></p>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-ghost" id="confirm-cancel">取消</button>
+      <button type="button" class="btn btn-primary" id="confirm-ok">确定</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+<input type="file" id="file-json" accept=".json,application/json" hidden>
+<input type="file" id="file-csv-labs" accept=".csv,text/csv" hidden>
+<input type="file" id="file-csv-checkins" accept=".csv,text/csv" hidden>
+
+<script src="storage.js" defer></script>
+<script src="app.js" defer></script>
+</body>
+</html>

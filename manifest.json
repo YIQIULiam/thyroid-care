@@ -1,0 +1,27 @@
+{
+  "name": "ThyroidCare · 甲状腺术后护航",
+  "short_name": "ThyroidCare",
+  "description": "甲状腺术后私人护航看板：每日服药打卡、甲功趋势、复诊速览。",
+  "lang": "zh-CN",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f4ee",
+  "theme_color": "#2e9e8f",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
